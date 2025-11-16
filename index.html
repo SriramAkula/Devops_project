@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BookBarn — Online Bookstore</title>
+  <meta name="description" content="Responsive interactive online bookstore demo built with HTML, CSS and JS." />
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa5b1; --accent:#7c3aed; --glass: rgba(255,255,255,0.04);
+      --radius:12px; --max-width:1200px; --gap:18px; --shadow:0 6px 18px rgba(2,6,23,0.6);
+      --text:#e6eef6;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,system-ui,Segoe UI,Arial; background:linear-gradient(180deg,#071024 0%, #051428 100%); color:var(--text); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      display:flex; align-items:flex-start; justify-content:center; padding:32px 18px; 
+    }
+    .wrap{width:100%; max-width:var(--max-width)}
+
+    /* Header */
+    header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#4f46e5);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .brand h1{font-size:18px;margin:0}
+    .brand p{margin:0;font-size:12px;color:var(--muted)}
+
+    /* Controls */
+    .controls{display:flex;gap:10px;align-items:center}
+    .search{display:flex;align-items:center;background:var(--glass);padding:8px 12px;border-radius:10px;min-width:240px}
+    .search input{background:transparent;border:0;color:var(--text);outline:none;font-size:14px}
+    .btn{background:var(--accent);border:0;padding:10px 14px;border-radius:10px;color:white;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+    .iconbtn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px;border-radius:10px;color:var(--text);cursor:pointer}
+
+    /* Main layout */
+    .main{display:grid;grid-template-columns:280px 1fr;gap:var(--gap)}
+
+    /* Sidebar */
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); padding:16px;border-radius:12px}
+    .sidebar h3{margin:0 0 12px 0}
+    .filters{display:flex;flex-direction:column;gap:10px}
+    .chip{display:inline-flex;padding:8px 10px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,0.04);cursor:pointer}
+    .chip.active{background:var(--accent);border-color:transparent}
+    .range{width:100%}
+
+    /* Books grid */
+    .catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;border-radius:12px;box-shadow:var(--shadow);display:flex;gap:12px}
+    .thumb{width:120px;height:160px;border-radius:8px;background:#0a1320;flex:0 0 120px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .meta{flex:1;display:flex;flex-direction:column}
+    .meta h4{margin:0;font-size:16px}
+    .meta p{margin:6px 0;color:var(--muted);font-size:13px}
+    .price-row{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
+    .price{font-weight:700}
+
+    /* Cart drawer */
+    .cart-count{background:#ff6b6b;color:white;padding:4px 8px;border-radius:999px;font-weight:700;font-size:12px;margin-left:-8px}
+    .cart-modal{position:fixed;right:20px;top:80px;width:360px;max-height:70vh;background:var(--card);border-radius:12px;padding:12px;box-shadow:0 20px 40px rgba(2,6,23,0.7);overflow:auto;transform:translateY(-8px);opacity:0;pointer-events:none;transition:all .25s}
+    .cart-modal.open{opacity:1;pointer-events:auto;transform:none}
+    .cart-item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px}
+
+    /* footer */
+    footer{margin-top:22px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* responsive */
+    @media (max-width:1000px){
+      .catalog{grid-template-columns:repeat(2,1fr)}
+      .main{grid-template-columns:1fr}
+      .sidebar{order:2}
+    }
+    @media (max-width:640px){
+      header{flex-direction:column;align-items:flex-start;gap:12px}
+      .wrap{padding:0}
+      .catalog{grid-template-columns:1fr}
+      .search{min-width:140px}
+      .thumb{width:100px;height:140px}
+      .cart-modal{right:10px;left:10px;width:auto}
+    }
+
+    /* small helpful hover */
+    .card:hover{transform:translateY(-4px);transition:transform .18s}
+    button:focus, .chip:focus{outline:2px solid rgba(124,58,237,0.25);outline-offset:2px}
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden>BB</div>
+        <div>
+          <h1>BookBarn</h1>
+          <p>Handpicked books • Fast browsing</p>
+        </div>
+      </div>
+
+      <div class="controls" role="region" aria-label="search and cart controls">
+        <div class="search" role="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="opacity:.8"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <input id="q" aria-label="Search books" placeholder="Search title, author or ISBN" />
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="sort" class="iconbtn" aria-label="Sort books">
+            <option value="popular">Sort: Popular</option>
+            <option value="new">Newest</option>
+            <option value="price-asc">Price: Low → High</option>
+            <option value="price-desc">Price: High → Low</option>
+          </select>
+
+          <button id="open-cart" class="iconbtn" aria-haspopup="dialog" aria-controls="cart" title="Open cart">
+            🧾 <span id="count" class="cart-count" hidden>0</span>
+          </button>
+
+          <button id="theme" class="btn" aria-pressed="false">Theme</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <aside class="sidebar" aria-label="filters">
+        <h3>Filters</h3>
+        <div class="filters">
+          <div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="chip active" data-genre="all">All</button>
+              <button class="chip" data-genre="fiction">Fiction</button>
+              <button class="chip" data-genre="nonfiction">Non-fiction</button>
+              <button class="chip" data-genre="sci">Sci-Fi</button>
+              <button class="chip" data-genre="kids">Kids</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="price">Max price: <span id="priceVal">$50</span></label>
+            <input id="price" type="range" min="5" max="120" value="50" class="range" />
+          </div>
+
+          <div>
+            <label><input type="checkbox" id="instock" checked /> In stock only</label>
+          </div>
+        </div>
+      </aside>
+
+      <section style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2 style="margin:0">Browse books</h2>
+          <small id="resultsCount" style="color:var(--muted)"></small>
+        </div>
+
+        <div id="catalog" class="catalog" aria-live="polite"></div>
+
+        <footer>Built with ❤️ • Demo store — Not for production</footer>
+      </section>
+    </main>
+
+    <!-- Cart drawer/modal -->
+    <aside id="cart" class="cart-modal" role="dialog" aria-label="Shopping cart">
+      <h3 style="margin-top:0">Your cart</h3>
+      <div id="cart-items"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+        <strong id="cart-total">Total: $0.00</strong>
+        <button id="checkout" class="btn">Checkout</button>
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    // Demo dataset — in a real app this would come from an API
+    const books = [
+      {id:1,title:'The Silent Patient',author:'Alex Michaelides',price:12.99,genre:'fiction',year:2019,stock:7,cover:'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&w=400&q=60'},
+      {id:2,title:'Atomic Habits',author:'James Clear',price:16.5,genre:'nonfiction',year:2018,stock:5,cover:'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=400&q=60'},
+      {id:3,title:'Dune',author:'Frank Herbert',price:9.99,genre:'sci',year:1965,stock:0,cover:'https://images.unsplash.com/photo-1544932957-3a6b25c9d3f8?auto=format&fit=crop&w=400&q=60'},
+      {id:4,title:'The Very Busy Spider',author:'Eric Carle',price:7.99,genre:'kids',year:1984,stock:12,cover:'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=400&q=60'},
+      {id:5,title:'Project Hail Mary',author:'Andy Weir',price:14.99,genre:'sci',year:2021,stock:3,cover:'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=400&q=60'},
+      {id:6,title:'Educated',author:'Tara Westover',price:11.5,genre:'nonfiction',year:2018,stock:2,cover:'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=400&q=60'},
+      {id:7,title:'1984',author:'George Orwell',price:8.25,genre:'fiction',year:1949,stock:6,cover:'https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=400&q=60'},
+      {id:8,title:'The Hobbit',author:'J.R.R. Tolkien',price:13.75,genre:'fiction',year:1937,stock:4,cover:'https://images.unsplash.com/photo-1509021436665-8f07dbf5bf1d?auto=format&fit=crop&w=400&q=60'}
+    ];
+
+    // App state
+    let state = {
+      query:'', genre:'all', maxPrice:50, instock:true, sort:'popular', cart: JSON.parse(localStorage.getItem('cart')||'{}')
+    }
+
+    // DOM refs
+    const catalog = document.getElementById('catalog');
+    const q = document.getElementById('q');
+    const price = document.getElementById('price');
+    const priceVal = document.getElementById('priceVal');
+    const chips = document.querySelectorAll('.chip');
+    const instock = document.getElementById('instock');
+    const sort = document.getElementById('sort');
+    const count = document.getElementById('count');
+    const cartBtn = document.getElementById('open-cart');
+    const cartModal = document.getElementById('cart');
+    const cartItems = document.getElementById('cart-items');
+    const cartTotal = document.getElementById('cart-total');
+    const resultsCount = document.getElementById('resultsCount');
+
+    // Helpers
+    function format(n){return '$'+n.toFixed(2)}
+
+    function renderBooks(){
+      const filtered = books.filter(b=>{
+        if(state.genre!=='all' && b.genre!==state.genre) return false;
+        if(state.instock && b.stock===0) return false;
+        if(b.price>state.maxPrice) return false;
+        const hay = (b.title+' '+b.author).toLowerCase();
+        if(state.query && !hay.includes(state.query.toLowerCase())) return false;
+        return true;
+      });
+
+      // sort
+      if(state.sort==='price-asc') filtered.sort((a,b)=>a.price-b.price);
+      else if(state.sort==='price-desc') filtered.sort((a,b)=>b.price-a.price);
+      else if(state.sort==='new') filtered.sort((a,b)=>b.year-b.year);
+
+      catalog.innerHTML = '';
+      resultsCount.textContent = filtered.length + ' results';
+
+      filtered.forEach(book=>{
+        const el = document.createElement('article'); el.className='card'; el.tabIndex=0;
+        el.innerHTML = `
+          <div class="thumb"><img loading="lazy" alt="${escapeHtml(book.title)} cover" src="${book.cover}"></div>
+          <div class="meta">
+            <h4>${escapeHtml(book.title)}</h4>
+            <p>${escapeHtml(book.author)} • ${book.year}</p>
+            <p style="color:${book.stock? 'var(--muted)':'#ff8b8b'}">${book.stock? 'In stock':'Out of stock'}</p>
+            <div class="price-row">
+              <div>
+                <div class="price">${format(book.price)}</div>
+                <div style="font-size:12px;color:var(--muted)">${book.genre.toUpperCase()}</div>
+              </div>
+              <div>
+                <button ${book.stock? '':'disabled'} data-id="${book.id}" class="btn add">Add</button>
+              </div>
+            </div>
+          </div>
+        `;
+        catalog.appendChild(el);
+      });
+
+      // attach add handlers
+      document.querySelectorAll('.add').forEach(btn=>btn.addEventListener('click',e=>{
+        const id = Number(e.currentTarget.dataset.id);
+        addToCart(id);
+      }));
+    }
+
+    function escapeHtml(s){return String(s).replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\' : '&#39;'}[c]})}
+
+    // Cart functions
+    function saveCart(){ localStorage.setItem('cart', JSON.stringify(state.cart)); renderCart(); updateCount(); }
+    function addToCart(id){
+      const book = books.find(b=>b.id===id); if(!book || book.stock===0) return;
+      const existing = state.cart[id]||{...book,qty:0};
+      if(existing.qty+1>book.stock){ alert('Not enough stock'); return }
+      existing.qty += 1; state.cart[id]=existing; saveCart();
+      // subtle visual feedback
+      const btn = document.querySelector(`button[data-id='${id}']`);
+      btn.animate([{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:220});
+    }
+
+    function removeFromCart(id){ delete state.cart[id]; saveCart(); }
+    function changeQty(id,delta){ const item=state.cart[id]; if(!item) return; item.qty+=delta; if(item.qty<1) removeFromCart(id); else if(item.qty>item.stock){ item.qty=item.stock; } saveCart(); }
+
+    function renderCart(){
+      const items = Object.values(state.cart);
+      cartItems.innerHTML = items.length? items.map(it=>`
+        <div class="cart-item">
+          <img src="${it.cover}" alt="${escapeHtml(it.title)}" style="width:48px;height:64px;border-radius:6px;object-fit:cover">
+          <div style="flex:1">
+            <div style="font-weight:700">${escapeHtml(it.title)}</div>
+            <div style="font-size:13px;color:var(--muted)">${escapeHtml(it.author)}</div>
+            <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+              <button aria-label="Decrease qty" data-id="${it.id}" class="iconbtn qty-minus">-</button>
+              <div style="min-width:28px;text-align:center">${it.qty}</div>
+              <button aria-label="Increase qty" data-id="${it.id}" class="iconbtn qty-plus">+</button>
+              <div style="margin-left:auto">${format(it.price*it.qty)}</div>
+              <button aria-label="Remove" data-id="${it.id}" class="iconbtn remove">×</button>
+            </div>
+          </div>
+        </div>
+      `).join('') : '<p style="color:var(--muted)">Cart is empty. Add books to get started.</p>';
+
+      const total = items.reduce((s,i)=>s + i.price*i.qty, 0);
+      cartTotal.textContent = 'Total: '+format(total);
+
+      // attach handlers
+      cartItems.querySelectorAll('.qty-minus').forEach(b=>b.addEventListener('click',e=>changeQty(Number(e.currentTarget.dataset.id),-1)));
+      cartItems.querySelectorAll('.qty-plus').forEach(b=>b.addEventListener('click',e=>changeQty(Number(e.currentTarget.dataset.id),1)));
+      cartItems.querySelectorAll('.remove').forEach(b=>b.addEventListener('click',e=>removeFromCart(Number(e.currentTarget.dataset.id))));
+    }
+
+    function updateCount(){
+      const items = Object.values(state.cart); const n = items.reduce((s,i)=>s+i.qty,0);
+      if(n>0){ count.hidden=false; count.textContent = n } else { count.hidden=true }
+    }
+
+    // UI wiring
+    q.addEventListener('input',e=>{ state.query = e.target.value; renderBooks(); });
+    price.addEventListener('input',e=>{ state.maxPrice = Number(e.target.value); priceVal.textContent = '$'+e.target.value; renderBooks(); });
+    instock.addEventListener('change',e=>{ state.instock = e.target.checked; renderBooks(); });
+    sort.addEventListener('change',e=>{ state.sort = e.target.value; renderBooks(); });
+
+    chips.forEach(c=>c.addEventListener('click',e=>{
+      chips.forEach(x=>x.classList.remove('active'));
+      e.currentTarget.classList.add('active'); state.genre = e.currentTarget.dataset.genre; renderBooks();
+    }));
+
+    cartBtn.addEventListener('click',e=>{ cartModal.classList.toggle('open'); renderCart(); cartModal.querySelector('[data-focus]')?.focus(); });
+
+    document.getElementById('checkout').addEventListener('click',()=>{
+      // simple checkout mock
+      if(!Object.keys(state.cart).length){ alert('Cart is empty'); return }
+      alert('Thanks! This is a demo — real checkout flow would go here.'); state.cart={}; saveCart(); cartModal.classList.remove('open'); renderBooks();
+    });
+
+    // theme toggle (light/dark minimal)
+    document.getElementById('theme').addEventListener('click',e=>{
+      const pressed = e.currentTarget.getAttribute('aria-pressed')==='true'; e.currentTarget.setAttribute('aria-pressed', String(!pressed));
+      if(!pressed) document.documentElement.style.setProperty('--bg','#f6f7fb');
+      else document.documentElement.style.removeProperty('--bg');
+      // for demo we won't fully invert colors — this is a placeholder
+    });
+
+    // initial render
+    renderBooks(); renderCart(); updateCount();
+
+    // small accessibility: close cart with ESC
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ cartModal.classList.remove('open') } });
+
+    // persist UI state briefly on unload
+    window.addEventListener('beforeunload', ()=> localStorage.setItem('lastUI', JSON.stringify({q:state.query,genre:state.genre,maxPrice:state.maxPrice})))
+  </script>
+</body>
+</html>
